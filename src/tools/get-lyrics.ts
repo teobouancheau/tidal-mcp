@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection } from '../utils/jsonapi.js';
+import { parseRelationshipCollection } from '../utils/jsonapi.js';
 import { textContent } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -17,8 +17,8 @@ export async function getLyricsHandler({
   countryCode: string;
 }) {
   try {
-    const response = await tidal.getTrackRelationship(trackId, 'lyrics', countryCode);
-    const lyrics = parseCollection(response);
+    const response = await tidal.getTrackRelationship(trackId, 'lyrics', countryCode, undefined, ['lyrics']);
+    const lyrics = parseRelationshipCollection(response);
 
     if (lyrics.length === 0) {
       return textContent(`No lyrics found for track ${trackId}.`);

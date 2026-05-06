@@ -62,6 +62,10 @@ describe('collection tools', () => {
     it('returns collection items', async () => {
       vi.mocked(tidal.getCollection).mockResolvedValue({
         data: [
+          { id: 't1', type: 'tracks' },
+          { id: 't2', type: 'tracks' },
+        ],
+        included: [
           { id: 't1', type: 'tracks', attributes: { title: 'Track 1' } },
           { id: 't2', type: 'tracks', attributes: { title: 'Track 2' } },
         ],
@@ -78,7 +82,8 @@ describe('collection tools', () => {
 
     it('includes cursor when paginated', async () => {
       vi.mocked(tidal.getCollection).mockResolvedValue({
-        data: [{ id: 't1', type: 'tracks', attributes: { title: 'A' } }],
+        data: [{ id: 't1', type: 'tracks' }],
+        included: [{ id: 't1', type: 'tracks', attributes: { title: 'A' } }],
         links: { meta: { nextCursor: 'next-page' } },
       });
 

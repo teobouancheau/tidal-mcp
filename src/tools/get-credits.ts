@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection } from '../utils/jsonapi.js';
+import { parseRelationshipCollection } from '../utils/jsonapi.js';
 import { textContent } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -17,8 +17,8 @@ export async function getCreditsHandler({
   countryCode: string;
 }) {
   try {
-    const response = await tidal.getTrackRelationship(trackId, 'credits', countryCode);
-    const credits = parseCollection(response);
+    const response = await tidal.getTrackRelationship(trackId, 'credits', countryCode, undefined, ['credits']);
+    const credits = parseRelationshipCollection(response);
 
     if (credits.length === 0) {
       return textContent(`No credits found for track ${trackId}.`);

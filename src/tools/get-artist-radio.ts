@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection, extractCursor } from '../utils/jsonapi.js';
+import { parseRelationshipCollection, extractCursor } from '../utils/jsonapi.js';
 import { textContent, formatSearchResults, formatPagination } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -20,8 +20,8 @@ export async function getArtistRadioHandler({
   cursor?: string;
 }) {
   try {
-    const response = await tidal.getArtistRelationship(id, 'radio', countryCode, cursor);
-    const tracks = parseCollection(response);
+    const response = await tidal.getArtistRelationship(id, 'radio', countryCode, cursor, ['radio']);
+    const tracks = parseRelationshipCollection(response);
     const nextCursor = extractCursor(response);
 
     return textContent(

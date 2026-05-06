@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection, extractCursor } from '../utils/jsonapi.js';
+import { parseSearchResults, extractCursor } from '../utils/jsonapi.js';
 import { textContent, formatSearchResults, formatPagination } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -53,7 +53,7 @@ export async function searchHandler({
       limit,
     });
 
-    const results = parseCollection(response);
+    const results = parseSearchResults(response);
     const nextCursor = extractCursor(response);
 
     const output = formatSearchResults(results, type === 'all' ? 'results' : type);

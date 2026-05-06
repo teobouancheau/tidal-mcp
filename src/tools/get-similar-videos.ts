@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection, extractCursor } from '../utils/jsonapi.js';
+import { parseRelationshipCollection, extractCursor } from '../utils/jsonapi.js';
 import { textContent, formatSearchResults, formatPagination } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -20,8 +20,8 @@ export async function getSimilarVideosHandler({
   cursor?: string;
 }) {
   try {
-    const response = await tidal.getVideoRelationship(videoId, 'similarVideos', countryCode, cursor);
-    const videos = parseCollection(response);
+    const response = await tidal.getVideoRelationship(videoId, 'similarVideos', countryCode, cursor, ['similarVideos']);
+    const videos = parseRelationshipCollection(response);
     const nextCursor = extractCursor(response);
 
     return textContent(

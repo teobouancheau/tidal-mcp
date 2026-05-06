@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseSingleResource, parseCollection, extractCursor } from '../utils/jsonapi.js';
+import { parseSingleResource, parseRelationshipCollection, extractCursor } from '../utils/jsonapi.js';
 import { textContent, formatPlaylist, formatSearchResults, formatPagination } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -20,7 +20,7 @@ export async function getPlaylistHandler({
   cursor?: string;
 }) {
   try {
-    const response = await tidal.getPlaylist(id, countryCode, cursor);
+    const response = await tidal.getPlaylist(id, countryCode);
     const playlist = parseSingleResource(response);
 
     if (!playlist) {
@@ -30,7 +30,7 @@ export async function getPlaylistHandler({
     let output = formatPlaylist(playlist);
 
     const itemsResponse = await tidal.getPlaylistItems(id, countryCode, cursor);
-    const items = parseCollection(itemsResponse);
+    const items = parseRelationshipCollection(itemsResponse);
     const nextCursor = extractCursor(itemsResponse);
 
     if (items.length > 0) {

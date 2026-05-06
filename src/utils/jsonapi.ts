@@ -137,6 +137,56 @@ export function parseCollection(response: JsonApiResponse): ParsedResource[] {
   return data.map((resource) => flattenResource(resource, included));
 }
 
+/**
+ * Parses a search results response where `data` is a single resource
+ * with relationships pointing to the actual results in `included`.
+ */
+export function parseSearchResults(response: JsonApiResponse): ParsedResource[] {
+  const { data, included = [] } = response;
+
+  // Search endpoint returns a single resource, not a collection
+  if (!data || Array.isArray(data)) {
+    return [];
+  }
+
+  if (!data.relationships) {
+    return [];
+  }
+
+  // Collect resolved resources from relationships — skip bare stubs not in included
+  const results: ParsedResource[] = [];
+
+  for (const rel of Object.values(data.relationships)) {
+    if (!rel.data || !Array.isArray(rel.data)) continue;
+
+    for (const ref of rel.data) {
+      const found = included.find((r) => r.id === ref.id && r.type === ref.type);
+      if (found) {
+        results.push(flattenResource(found, included));
+      }
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Parses a relationship endpoint response where `data` is an array of stubs
+ * and full resources are in `included`.
+ */
+export function parseRelationshipCollection(response: JsonApiResponse): ParsedResource[] {
+  const { data, included = [] } = response;
+
+  if (!data || !Array.isArray(data)) {
+    return [];
+  }
+
+  return data.map((ref) => {
+    const found = included.find((r) => r.id === ref.id && r.type === ref.type);
+    return found ? flattenResource(found, included) : { id: ref.id, type: ref.type };
+  });
+}
+
 export function extractCursor(response: JsonApiResponse): string | undefined {
   return response.links?.meta?.nextCursor ?? undefined;
 }

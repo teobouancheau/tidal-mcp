@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection } from '../utils/jsonapi.js';
+import { parseRelationshipCollection } from '../utils/jsonapi.js';
 import { textContent, formatSearchResults } from '../utils/format.js';
 import { handleToolError, requireUserAuth } from './shared.js';
 
@@ -24,7 +24,7 @@ export async function getRecommendationsHandler({
     if (authError) return authError;
 
     const response = await tidal.getUserRecommendations(userId, type);
-    const items = parseCollection(response);
+    const items = parseRelationshipCollection(response);
 
     return textContent(formatSearchResults(items, `${type} recommendations`));
   } catch (error) {

@@ -16,7 +16,20 @@ describe('searchHandler', () => {
 
   it('returns formatted search results', async () => {
     vi.mocked(tidal.searchResults).mockResolvedValue({
-      data: [
+      data: {
+        id: 'Daft Punk',
+        type: 'searchResults',
+        attributes: { trackingId: 'test-123' },
+        relationships: {
+          tracks: {
+            data: [
+              { id: 't1', type: 'tracks' },
+              { id: 't2', type: 'tracks' },
+            ],
+          },
+        },
+      },
+      included: [
         { id: 't1', type: 'tracks', attributes: { title: 'Get Lucky' } },
         { id: 't2', type: 'tracks', attributes: { title: 'Lose Yourself to Dance' } },
       ],
@@ -39,7 +52,15 @@ describe('searchHandler', () => {
   });
 
   it('returns empty message when no results', async () => {
-    vi.mocked(tidal.searchResults).mockResolvedValue({ data: [] });
+    vi.mocked(tidal.searchResults).mockResolvedValue({
+      data: {
+        id: 'xyznonexistent',
+        type: 'searchResults',
+        attributes: { trackingId: 'test-empty' },
+        relationships: {},
+      },
+      included: [],
+    });
 
     const result = await searchHandler({
       query: 'xyznonexistent',
@@ -54,7 +75,15 @@ describe('searchHandler', () => {
 
   it('includes pagination cursor when available', async () => {
     vi.mocked(tidal.searchResults).mockResolvedValue({
-      data: [{ id: 't1', type: 'tracks', attributes: { title: 'Track' } }],
+      data: {
+        id: 'test',
+        type: 'searchResults',
+        attributes: { trackingId: 'test-page' },
+        relationships: {
+          tracks: { data: [{ id: 't1', type: 'tracks' }] },
+        },
+      },
+      included: [{ id: 't1', type: 'tracks', attributes: { title: 'Track' } }],
       links: { meta: { nextCursor: 'cursor123' } },
     });
 
