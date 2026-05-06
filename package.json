@@ -3,7 +3,24 @@
   "version": "1.0.0",
   "description": "MCP Server for TIDAL music streaming API",
   "author": "teobouancheau",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/teobouancheau/tidal-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/teobouancheau/tidal-mcp/issues"
+  },
+  "homepage": "https://github.com/teobouancheau/tidal-mcp#readme",
   "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "tidal",
+    "music",
+    "streaming",
+    "claude",
+    "ai"
+  ],
   "type": "module",
   "main": "dist/index.js",
   "bin": {

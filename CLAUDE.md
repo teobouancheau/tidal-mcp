@@ -1,6 +1,6 @@
 # TIDAL MCP
 
-MCP Server for TIDAL music streaming API. Exposes 33 tools for search, browse, playlist management, collection management, and music discovery.
+MCP Server for TIDAL music streaming API. Published on npm as `tidal-mcp`. Exposes 35 tools for search, browse, playlist management, collection management, and music discovery.
 
 ## Architecture
 
