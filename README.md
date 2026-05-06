@@ -1,7 +1,9 @@
 # TIDAL MCP
 
+[![npm version](https://img.shields.io/npm/v/tidal-mcp.svg)](https://www.npmjs.com/package/tidal-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-green.svg)](https://nodejs.org/)
+[![GitHub stars](https://img.shields.io/github/stars/teobouancheau/tidal-mcp?style=social)](https://github.com/teobouancheau/tidal-mcp)
 
 A Model Context Protocol (MCP) server that gives AI assistants full access to the TIDAL music streaming API. Search, browse, manage playlists, curate collections, and discover music. Works with Claude Desktop, Claude Code, Claude.ai, Cursor and any MCP-compatible client.
 
@@ -26,6 +28,16 @@ Supports both **local** (stdio) and **remote** (Streamable HTTP) transports.
 
 ## Installation
 
+### Via npm (Recommended)
+
+```bash
+npm install -g tidal-mcp
+```
+
+### Via npx (no installation)
+
+Configure directly with npx (see Configuration section).
+
 ### From source
 
 ```bash
@@ -35,32 +47,38 @@ npm install
 npm run build
 ```
 
-### Environment Setup
-
-Create a `.env` file from the example:
-
-```bash
-cp .env.example .env
-```
-
-Set your credentials:
-
-```
-TIDAL_CLIENT_ID=your_client_id_here
-TIDAL_CLIENT_SECRET=your_client_secret_here
-TIDAL_DEFAULT_COUNTRY=US
-```
-
 ## Configuration
 
 ### Local (stdio) -- Claude Desktop, Claude Code, Cursor
+
+#### Quick Start with npx
 
 ```json
 {
   "mcpServers": {
     "tidal": {
-      "command": "node",
-      "args": ["/path/to/tidal-mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "tidal-mcp"],
+      "env": {
+        "TIDAL_CLIENT_ID": "your_client_id",
+        "TIDAL_CLIENT_SECRET": "your_client_secret"
+      }
+    }
+  }
+}
+```
+
+#### With Global Installation
+
+```bash
+npm install -g tidal-mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "tidal": {
+      "command": "tidal-mcp",
       "env": {
         "TIDAL_CLIENT_ID": "your_client_id",
         "TIDAL_CLIENT_SECRET": "your_client_secret"
