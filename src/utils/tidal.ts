@@ -4,15 +4,36 @@ import type { JsonApiResponse, ResourcePayload, RelationshipPayload } from './js
 const BASE_URL = 'https://openapi.tidal.com/v2';
 const CONTENT_TYPE = 'application/vnd.api+json';
 
+interface JsonApiErrorObject {
+  code?: string;
+  detail?: string;
+  source?: { pointer?: string; parameter?: string };
+}
+
 function isJsonApiResponse(value: unknown): value is JsonApiResponse {
   return typeof value === 'object' && value !== null;
 }
 
 function parseJsonApiResponse(text: string): JsonApiResponse {
-  const parsed: unknown = JSON.parse(text);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new TidalApiError(`Invalid JSON response: ${text.slice(0, 100)}`, 500, 'PARSE_ERROR');
+  }
+
   if (!isJsonApiResponse(parsed)) {
     throw new TidalApiError('Invalid JSON:API response', 500, 'PARSE_ERROR');
   }
+
+  // Detect JSON:API error responses — only throw if no data (skip partial success)
+  const obj = parsed as Record<string, unknown>;
+  if ('errors' in obj && Array.isArray(obj.errors) && obj.errors.length > 0 && !('data' in obj)) {
+    const first = obj.errors[0] as JsonApiErrorObject;
+    const detail = first.detail ?? first.code ?? 'Unknown API error';
+    throw new TidalApiError(detail, 400, first.code ?? 'API_ERROR');
+  }
+
   return parsed;
 }
 
@@ -66,12 +87,14 @@ function buildUrl(path: string, params?: Record<string, string | undefined>): st
   return url.toString();
 }
 
-function mapHttpError(status: number, body: string, path: string): TidalApiError {
+function mapHttpError(status: number, body: string, path: string, headers?: Headers): TidalApiError {
   switch (status) {
     case 404:
       return new TidalNotFoundError('Resource', path);
     case 429: {
-      return new TidalRateLimitError();
+      const retryAfterRaw = headers?.get('Retry-After');
+      const retryAfter = retryAfterRaw ? parseInt(retryAfterRaw, 10) : undefined;
+      return new TidalRateLimitError(Number.isFinite(retryAfter) ? retryAfter : undefined);
     }
     default:
       return new TidalApiError(
@@ -112,7 +135,7 @@ async function fetchTidal(
   const text = await response.text();
 
   if (!response.ok) {
-    throw mapHttpError(response.status, text, path);
+    throw mapHttpError(response.status, text, path, response.headers);
   }
 
   if (!text) return {};
@@ -131,6 +154,7 @@ interface ReadOptions {
   include?: string[];
   cursor?: string;
   explicitFilter?: string;
+  collapseBy?: string;
 }
 
 function buildReadParams(opts: ReadOptions): Record<string, string | undefined> {
@@ -139,6 +163,7 @@ function buildReadParams(opts: ReadOptions): Record<string, string | undefined> 
     include: opts.include?.join(','),
     'page[cursor]': opts.cursor,
     explicitFilter: opts.explicitFilter,
+    collapseBy: opts.collapseBy,
   };
 }
 
@@ -207,7 +232,7 @@ export async function getArtistAlbums(
   countryCode?: string,
   cursor?: string
 ): Promise<JsonApiResponse> {
-  return getArtistRelationship(id, 'albums', countryCode, cursor);
+  return getArtistRelationship(id, 'albums', countryCode, cursor, ['albums']);
 }
 
 export async function getArtistTracks(
@@ -215,14 +240,21 @@ export async function getArtistTracks(
   countryCode?: string,
   cursor?: string
 ): Promise<JsonApiResponse> {
-  return getArtistRelationship(id, 'tracks', countryCode, cursor);
+  return fetchTidal('GET', `/artists/${id}/relationships/tracks`, {
+    params: buildReadParams({
+      countryCode,
+      cursor,
+      include: ['tracks'],
+      collapseBy: 'FINGERPRINT',
+    }),
+  });
 }
 
 export async function getSimilarArtists(
   id: string,
   countryCode?: string
 ): Promise<JsonApiResponse> {
-  return getArtistRelationship(id, 'similarArtists', countryCode);
+  return getArtistRelationship(id, 'similarArtists', countryCode, undefined, ['similarArtists']);
 }
 
 // --- Videos ---
@@ -285,7 +317,7 @@ export async function getPlaylistItems(
   cursor?: string
 ): Promise<JsonApiResponse> {
   return fetchTidal('GET', `/playlists/${id}/relationships/items`, {
-    params: buildReadParams({ countryCode, cursor }),
+    params: buildReadParams({ countryCode, cursor, include: ['items'] }),
   });
 }
 
@@ -301,10 +333,11 @@ export async function getUser(id?: string): Promise<JsonApiResponse> {
 export async function getCollection(
   collectionId: string,
   type: string,
+  countryCode?: string,
   cursor?: string
 ): Promise<JsonApiResponse> {
   return fetchTidal('GET', `/userCollections/${collectionId}/relationships/${type}`, {
-    params: { 'page[cursor]': cursor },
+    params: buildReadParams({ countryCode, cursor, include: [type] }),
   });
 }
 
@@ -330,10 +363,11 @@ export async function getTrackRelationship(
   trackId: string,
   relationship: string,
   countryCode?: string,
-  cursor?: string
+  cursor?: string,
+  include?: string[]
 ): Promise<JsonApiResponse> {
   return fetchTidal('GET', `/tracks/${trackId}/relationships/${relationship}`, {
-    params: buildReadParams({ countryCode, cursor }),
+    params: buildReadParams({ countryCode, cursor, include }),
   });
 }
 
@@ -341,10 +375,11 @@ export async function getAlbumRelationship(
   albumId: string,
   relationship: string,
   countryCode?: string,
-  cursor?: string
+  cursor?: string,
+  include?: string[]
 ): Promise<JsonApiResponse> {
   return fetchTidal('GET', `/albums/${albumId}/relationships/${relationship}`, {
-    params: buildReadParams({ countryCode, cursor }),
+    params: buildReadParams({ countryCode, cursor, include }),
   });
 }
 
@@ -352,10 +387,11 @@ export async function getArtistRelationship(
   artistId: string,
   relationship: string,
   countryCode?: string,
-  cursor?: string
+  cursor?: string,
+  include?: string[]
 ): Promise<JsonApiResponse> {
   return fetchTidal('GET', `/artists/${artistId}/relationships/${relationship}`, {
-    params: buildReadParams({ countryCode, cursor }),
+    params: buildReadParams({ countryCode, cursor, include }),
   });
 }
 
@@ -363,10 +399,11 @@ export async function getVideoRelationship(
   videoId: string,
   relationship: string,
   countryCode?: string,
-  cursor?: string
+  cursor?: string,
+  include?: string[]
 ): Promise<JsonApiResponse> {
   return fetchTidal('GET', `/videos/${videoId}/relationships/${relationship}`, {
-    params: buildReadParams({ countryCode, cursor }),
+    params: buildReadParams({ countryCode, cursor, include }),
   });
 }
 
@@ -388,15 +425,22 @@ export async function getUserRecommendations(
   userId: string,
   type: string
 ): Promise<JsonApiResponse> {
-  return fetchTidal('GET', `/userRecommendations/${userId}/relationships/${type}`, {});
+  return fetchTidal('GET', `/userRecommendations/${userId}/relationships/${type}`, {
+    params: buildReadParams({ include: [type] }),
+  });
 }
 
 // --- Genres ---
 
-export async function getGenres(countryCode?: string): Promise<JsonApiResponse> {
-  return fetchTidal('GET', '/genres', {
-    params: buildReadParams({ countryCode }),
-  });
+export async function getGenres(
+  locale?: string,
+  filterId?: string
+): Promise<JsonApiResponse> {
+  const params: Record<string, string | undefined> = {
+    locale,
+    'filter[id]': filterId ?? 'USER_SELECTABLE',
+  };
+  return fetchTidal('GET', '/genres', { params });
 }
 
 // --- Search History ---

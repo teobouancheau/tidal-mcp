@@ -22,14 +22,13 @@ export async function loadTokens(): Promise<StoredTokens | null> {
     return null;
   }
 
-  const raw = await readFile(STORE_PATH, 'utf-8');
-  const parsed = storedTokensSchema.safeParse(JSON.parse(raw));
-
-  if (!parsed.success) {
+  try {
+    const raw = await readFile(STORE_PATH, 'utf-8');
+    const parsed = storedTokensSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
     return null;
   }
-
-  return parsed.data;
 }
 
 export async function saveTokens(tokens: StoredTokens): Promise<void> {

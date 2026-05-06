@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
+import type { JsonApiResource } from '../../src/utils/jsonapi.js';
 import {
   parseResource,
   parseCollection,
+  parseSearchResults,
+  parseRelationshipCollection,
   extractCursor,
   buildResourcePayload,
   buildRelationshipPayload,
@@ -113,6 +116,132 @@ describe('parseCollection', () => {
   it('returns empty array for missing data', () => {
     expect(parseCollection({})).toEqual([]);
     expect(parseCollection({ data: undefined })).toEqual([]);
+  });
+});
+
+describe('parseSearchResults', () => {
+  it('extracts results from single resource with relationships', () => {
+    const response = {
+      data: {
+        id: 'BTS',
+        type: 'searchResults',
+        attributes: { trackingId: 'test-123' },
+        relationships: {
+          tracks: {
+            data: [
+              { id: 't1', type: 'tracks' },
+              { id: 't2', type: 'tracks' },
+            ],
+          },
+          artists: {
+            data: [{ id: 'a1', type: 'artists' }],
+          },
+        },
+      },
+      included: [
+        { id: 't1', type: 'tracks', attributes: { title: 'Dynamite' } },
+        { id: 't2', type: 'tracks', attributes: { title: 'Butter' } },
+        { id: 'a1', type: 'artists', attributes: { name: 'BTS' } },
+      ] as JsonApiResource[],
+    };
+
+    const results = parseSearchResults(response);
+    expect(results).toHaveLength(3);
+    expect(results[0]).toEqual({ id: 't1', type: 'tracks', title: 'Dynamite' });
+    expect(results[1]).toEqual({ id: 't2', type: 'tracks', title: 'Butter' });
+    expect(results[2]).toEqual({ id: 'a1', type: 'artists', name: 'BTS' });
+  });
+
+  it('returns empty array when data is an array (not single resource)', () => {
+    expect(parseSearchResults({ data: [] })).toEqual([]);
+  });
+
+  it('returns empty array when data is missing', () => {
+    expect(parseSearchResults({})).toEqual([]);
+  });
+
+  it('returns empty array when resource has no relationships', () => {
+    const response = {
+      data: { id: 'q', type: 'searchResults', attributes: {} },
+    };
+    expect(parseSearchResults(response)).toEqual([]);
+  });
+
+  it('skips items not found in included', () => {
+    const response = {
+      data: {
+        id: 'q',
+        type: 'searchResults',
+        relationships: {
+          tracks: { data: [{ id: 'missing', type: 'tracks' }] },
+        },
+      },
+      included: [],
+    };
+
+    const results = parseSearchResults(response);
+    expect(results).toHaveLength(0);
+  });
+
+  it('skips relationships with null or non-array data', () => {
+    const response = {
+      data: {
+        id: 'q',
+        type: 'searchResults',
+        relationships: {
+          topHits: { data: null },
+          tracks: { data: [{ id: 't1', type: 'tracks' }] },
+        },
+      },
+      included: [{ id: 't1', type: 'tracks', attributes: { title: 'Song' } }],
+    };
+
+    const results = parseSearchResults(response);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe('Song');
+  });
+});
+
+describe('parseRelationshipCollection', () => {
+  it('resolves stubs from included array', () => {
+    const response = {
+      data: [
+        { id: 'a1', type: 'albums' },
+        { id: 'a2', type: 'albums' },
+      ],
+      included: [
+        { id: 'a1', type: 'albums', attributes: { title: 'Album 1' } },
+        { id: 'a2', type: 'albums', attributes: { title: 'Album 2' } },
+      ],
+    };
+
+    const results = parseRelationshipCollection(response);
+    expect(results).toHaveLength(2);
+    expect(results[0]).toEqual({ id: 'a1', type: 'albums', title: 'Album 1' });
+    expect(results[1]).toEqual({ id: 'a2', type: 'albums', title: 'Album 2' });
+  });
+
+  it('returns stubs when included is empty', () => {
+    const response = {
+      data: [
+        { id: 'a1', type: 'albums' },
+      ],
+    };
+
+    const results = parseRelationshipCollection(response);
+    expect(results).toHaveLength(1);
+    expect(results[0]).toEqual({ id: 'a1', type: 'albums' });
+  });
+
+  it('returns empty array for missing data', () => {
+    expect(parseRelationshipCollection({})).toEqual([]);
+  });
+
+  it('returns empty array for non-array data', () => {
+    const response = {
+      data: { id: '1', type: 'tracks' },
+    };
+    expect(parseRelationshipCollection(response)).toEqual([]);
   });
 });
 

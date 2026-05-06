@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection } from '../utils/jsonapi.js';
+import { parseRelationshipCollection } from '../utils/jsonapi.js';
 import { textContent, formatSearchResults } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -18,7 +18,7 @@ export async function getSimilarArtistsHandler({
 }) {
   try {
     const response = await tidal.getSimilarArtists(id, countryCode);
-    const artists = parseCollection(response);
+    const artists = parseRelationshipCollection(response);
 
     return textContent(formatSearchResults(artists, 'similar artists'));
   } catch (error) {

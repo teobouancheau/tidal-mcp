@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection, extractCursor } from '../utils/jsonapi.js';
+import { parseRelationshipCollection, extractCursor } from '../utils/jsonapi.js';
 import { textContent, formatSearchResults, formatPagination } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -20,8 +20,8 @@ export async function getSimilarAlbumsHandler({
   cursor?: string;
 }) {
   try {
-    const response = await tidal.getAlbumRelationship(albumId, 'similarAlbums', countryCode, cursor);
-    const albums = parseCollection(response);
+    const response = await tidal.getAlbumRelationship(albumId, 'similarAlbums', countryCode, cursor, ['similarAlbums']);
+    const albums = parseRelationshipCollection(response);
     const nextCursor = extractCursor(response);
 
     return textContent(

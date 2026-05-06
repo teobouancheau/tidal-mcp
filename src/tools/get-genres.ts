@@ -5,12 +5,25 @@ import { textContent, formatSearchResults } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
 export const getGenresSchema = {
-  countryCode: z.string().default('US').describe('ISO 3166-1 alpha-2 country code'),
+  locale: z
+    .string()
+    .optional()
+    .describe('BCP 47 locale for genre names (e.g., "en-US", "fr-FR")'),
+  filterId: z
+    .string()
+    .optional()
+    .describe('Filter by genre IDs (comma-separated) or "USER_SELECTABLE"'),
 };
 
-export async function getGenresHandler({ countryCode }: { countryCode: string }) {
+export async function getGenresHandler({
+  locale,
+  filterId,
+}: {
+  locale?: string;
+  filterId?: string;
+}) {
   try {
-    const response = await tidal.getGenres(countryCode);
+    const response = await tidal.getGenres(locale, filterId);
     const genres = parseCollection(response);
 
     return textContent(formatSearchResults(genres, 'genres'));

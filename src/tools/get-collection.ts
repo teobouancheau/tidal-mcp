@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection, extractCursor } from '../utils/jsonapi.js';
+import { parseRelationshipCollection, extractCursor } from '../utils/jsonapi.js';
 import { textContent, formatSearchResults, formatPagination } from '../utils/format.js';
 import { handleToolError, requireUserAuth } from './shared.js';
 
@@ -25,8 +25,8 @@ export async function getCollectionHandler({
     const authError = await requireUserAuth();
     if (authError) return authError;
 
-    const response = await tidal.getCollection(collectionId, type, cursor);
-    const items = parseCollection(response);
+    const response = await tidal.getCollection(collectionId, type, undefined, cursor);
+    const items = parseRelationshipCollection(response);
     const nextCursor = extractCursor(response);
 
     const output = formatSearchResults(items, `collection ${type}`);

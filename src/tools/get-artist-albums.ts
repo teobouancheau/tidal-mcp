@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as tidal from '../utils/tidal.js';
-import { parseCollection, extractCursor } from '../utils/jsonapi.js';
+import { parseRelationshipCollection, extractCursor } from '../utils/jsonapi.js';
 import { textContent, formatSearchResults, formatPagination } from '../utils/format.js';
 import { handleToolError } from './shared.js';
 
@@ -21,7 +21,7 @@ export async function getArtistAlbumsHandler({
 }) {
   try {
     const response = await tidal.getArtistAlbums(id, countryCode, cursor);
-    const albums = parseCollection(response);
+    const albums = parseRelationshipCollection(response);
     const nextCursor = extractCursor(response);
 
     const output = formatSearchResults(albums, 'albums');

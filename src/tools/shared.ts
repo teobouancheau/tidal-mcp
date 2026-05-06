@@ -12,7 +12,10 @@ export function handleToolError(
   }
 
   if (error instanceof TidalRateLimitError) {
-    return textContent('Rate limit exceeded. Please wait before trying again.');
+    const waitMsg = error.retryAfter
+      ? ` Try again in ${error.retryAfter} seconds.`
+      : ' Please wait before trying again.';
+    return textContent(`Rate limit exceeded.${waitMsg}`);
   }
 
   if (error instanceof TidalAuthError) {

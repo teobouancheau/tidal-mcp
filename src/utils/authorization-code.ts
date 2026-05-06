@@ -169,12 +169,16 @@ export function startLoginFlow(
   const expectedState = generateState();
   const authorizationUrl = buildAuthorizationUrl(clientId, codeChallenge, expectedState);
 
-  let callbackServer: Server;
+  let callbackServer: Server | undefined;
 
   const waitForCallback = (): Promise<StoredTokens> => {
       return new Promise<StoredTokens>((resolveTokens, rejectTokens) => {
+        const closeServer = (): void => {
+          callbackServer?.close();
+        };
+
         const timeout = setTimeout(() => {
-          callbackServer.close();
+          closeServer();
           rejectTokens(new TidalAuthError('Login timed out after 5 minutes'));
         }, LOGIN_TIMEOUT_MS);
 
@@ -195,7 +199,7 @@ export function startLoginFlow(
             res.writeHead(400, { 'Content-Type': 'text/html' });
             res.end(loginErrorPage(description));
             clearTimeout(timeout);
-            callbackServer.close();
+            closeServer();
             rejectTokens(new TidalAuthError(`Authorization denied: ${description}`));
             return;
           }
@@ -204,7 +208,7 @@ export function startLoginFlow(
             res.writeHead(400, { 'Content-Type': 'text/html' });
             res.end(loginErrorPage('Missing authorization code or state mismatch.'));
             clearTimeout(timeout);
-            callbackServer.close();
+            closeServer();
             rejectTokens(new TidalAuthError('Invalid callback: missing code or state mismatch'));
             return;
           }
@@ -215,12 +219,12 @@ export function startLoginFlow(
           exchangeCodeForTokens(code, clientId, clientSecret, codeVerifier)
             .then((tokens) => {
               clearTimeout(timeout);
-              callbackServer.close();
+              closeServer();
               resolveTokens(tokens);
             })
             .catch((err) => {
               clearTimeout(timeout);
-              callbackServer.close();
+              closeServer();
               rejectTokens(err instanceof Error ? err : new TidalAuthError(String(err)));
             });
         });
@@ -235,9 +239,7 @@ export function startLoginFlow(
     };
 
   const cancel = (): void => {
-    if (callbackServer) {
-      callbackServer.close();
-    }
+    callbackServer?.close();
   };
 
   return { authorizationUrl, waitForCallback, cancel };
